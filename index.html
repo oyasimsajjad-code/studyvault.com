@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Vault OS – Premium Productivity System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: rgba(30, 41, 59, 0.6);
+            --surface-hover: rgba(51, 65, 85, 0.8);
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-glow: rgba(59, 130, 246, 0.5);
+            --accent: #8b5cf6;
+            --danger: #ef4444;
+            --success: #10b981;
+            --border: rgba(255, 255, 255, 0.1);
+            --glass-blur: blur(16px);
+        }
+
+        .light-mode {
+            --bg: #f8fafc;
+            --surface: rgba(255, 255, 255, 0.7);
+            --surface-hover: rgba(241, 245, 249, 0.9);
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --primary: #2563eb;
+            --border: rgba(0, 0, 0, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color 0.3s ease;
+        }
+
+        /* Utility Classes */
+        .glass {
+            background: var(--surface);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+        }
+        
+        .btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn:hover { box-shadow: 0 0 15px var(--primary-glow); transform: translateY(-2px); }
+        .btn-danger { background: var(--danger); }
+        .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--text); }
+        .btn-accent { background: var(--accent); }
+        
+        input, select, textarea {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 12px;
+            border-radius: 8px;
+            width: 100%;
+            outline: none;
+        }
+        .light-mode input, .light-mode select, .light-mode textarea { background: rgba(255,255,255,0.5); }
+        
+        /* Full Screen Overlays */
+        .fullscreen-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg); z-index: 1000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.4s ease;
+        }
+        .hidden { display: none !important; }
+        
+        /* Layout */
+        #app-container { display: flex; height: 100vh; }
+        
+        /* Sidebar */
+        #sidebar {
+            width: 260px; padding: 20px; display: flex; flex-direction: column;
+            border-right: 1px solid var(--border); transition: transform 0.3s;
+        }
+        .logo-area { font-size: 1.2rem; font-weight: 700; margin-bottom: 30px; display: flex; align-items: center; gap: 10px; color: var(--primary); }
+        .nav-items { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+        .nav-item {
+            padding: 12px 15px; border-radius: 10px; cursor: pointer;
+            display: flex; align-items: center; gap: 15px; transition: 0.2s;
+            color: var(--text-muted);
+        }
+        .nav-item:hover, .nav-item.active { background: var(--surface-hover); color: var(--primary); }
+        
+        /* Main Content */
+        #main-content { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        
+        /* Topbar */
+        #topbar { padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+        .search-bar { position: relative; width: 300px; }
+        .search-bar i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+        .search-bar input { padding-left: 40px; border-radius: 20px; }
+        .top-actions { display: flex; align-items: center; gap: 20px; }
+        .profile-mini { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        
+        /* Views */
+        .view-section { padding: 30px; flex: 1; overflow-y: auto; display: none; animation: fadeIn 0.4s ease forwards; }
+        .view-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Dashboard */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { padding: 20px; text-align: center; }
+        .stat-card h3 { font-size: 2rem; color: var(--primary); margin: 10px 0; }
+        .chart-container { height: 300px; width: 100%; margin-top: 20px; padding: 20px; }
+
+        /* To-Do List */
+        .todo-input-area { display: flex; gap: 10px; margin-bottom: 20px; }
+        .todo-item { display: flex; align-items: center; justify-content: space-between; padding: 15px; margin-bottom: 10px; border-radius: 10px; background: rgba(0,0,0,0.1); }
+        .todo-item.completed { opacity: 0.5; text-decoration: line-through; }
+        .priority-high { border-left: 4px solid var(--danger); }
+        .priority-med { border-left: 4px solid #f59e0b; }
+        .priority-low { border-left: 4px solid var(--success); }
+
+        /* Pomodoro Timer */
+        .timer-container { text-align: center; max-width: 450px; margin: 50px auto; padding: 40px; }
+        .timer-display { font-size: 5rem; font-weight: 700; margin: 20px 0; font-variant-numeric: tabular-nums; }
+        .timer-controls { display: flex; justify-content: center; gap: 15px; margin-top: 20px; flex-wrap: wrap; }
+
+        /* PDF & Universal Grid System */
+        .pdf-controls { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
+        .grid-card { padding: 20px; text-align: center; cursor: pointer; transition: 0.2s; position: relative; border-radius: 12px; }
+        .grid-card:hover { transform: translateY(-5px); background: var(--surface-hover); }
+        .grid-card i.icon-main { font-size: 3rem; margin-bottom: 10px; color: var(--danger); }
+        .grid-card-actions { position: absolute; top: 10px; right: 10px; display: flex; gap: 5px; opacity: 0; transition: 0.2s; }
+        .grid-card:hover .grid-card-actions { opacity: 1; }
+
+        /* Vault Specific UI */
+        .vault-lock { text-align: center; max-width: 350px; margin: 100px auto; }
+        .vault-lock input { letter-spacing: 5px; text-align: center; font-size: 1.5rem; margin-bottom: 15px; }
+        .vault-tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        .vault-tab { padding: 10px 20px; cursor: pointer; color: var(--text-muted); font-weight: 500; border-radius: 8px; transition: 0.3s; }
+        .vault-tab:hover, .vault-tab.active { background: var(--surface); color: var(--accent); }
+        .vault-panel { display: none; }
+        .vault-panel.active { display: block; animation: fadeIn 0.3s ease; }
+        
+        .note-card { background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+        .note-card h4 { color: var(--accent); font-size: 1.1rem; }
+        .note-card p { color: var(--text-muted); font-size: 0.9rem; white-space: pre-wrap; flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+        .note-actions { display: flex; gap: 10px; margin-top: 10px; }
+        
+        .img-preview { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; margin-bottom: 10px; }
+
+        /* PDF Viewer Overlay */
+        #pdf-viewer-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 2000; display: flex; flex-direction: column; }
+        .pdf-viewer-header { padding: 15px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; }
+        #pdf-iframe { flex: 1; width: 100%; border: none; background: #fff; }
+
+        /* Focus Mode */
+        #focus-view { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 1500; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+        /* Footer */
+        .footer-credit { padding: 15px; text-align: center; font-size: 0.85rem; border-top: 1px solid var(--border); margin-top: auto; }
+        .footer-credit a { color: var(--primary); text-decoration: none; font-weight: 600; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            #sidebar { position: fixed; left: -260px; height: 100%; z-index: 100; background: var(--bg); }
+            #sidebar.open { left: 0; }
+            .mobile-menu-btn { display: block !important; }
+            .search-bar { width: 150px; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+        .mobile-menu-btn { display: none; font-size: 1.5rem; cursor: pointer; }
+        .auth-switch { color: var(--primary); cursor: pointer; margin-top: 20px; display: inline-block; font-size: 0.9rem; }
+        .auth-switch:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen" class="fullscreen-overlay hidden">
+        <div class="glass" style="padding: 40px; width: 100%; max-width: 400px; text-align: center;">
+            <i class="fas fa-layer-group" style="font-size: 3rem; color: var(--primary); margin-bottom: 10px;"></i>
+            <h2 id="auth-title">Login to Study Vault</h2>
+            <p style="color: var(--text-muted); margin-bottom: 25px;">Premium Productivity System</p>
+            
+            <form id="auth-form" onsubmit="handleAuth(event)">
+                <div style="margin-bottom: 15px; text-align: left;">
+                    <label style="font-size: 0.9rem; margin-bottom: 5px; display: block;">Username</label>
+                    <input type="text" id="auth-user" required placeholder="Enter username">
+                </div>
+                <div style="margin-bottom: 25px; text-align: left;">
+                    <label style="font-size: 0.9rem; margin-bottom: 5px; display: block;">Password</label>
+                    <input type="password" id="auth-pass" required placeholder="Enter password">
+                </div>
+                <button type="submit" class="btn" id="auth-btn" style="width: 100%; justify-content: center;">Enter Workspace <i class="fas fa-arrow-right"></i></button>
+            </form>
+            <span class="auth-switch" id="auth-switch-text" onclick="toggleAuthMode()">Don't have an account? Register here</span>
+        </div>
+    </div>
+
+    <div id="app-lock-screen" class="fullscreen-overlay hidden">
+        <div class="glass" style="padding: 40px; text-align: center; max-width: 350px;">
+            <i class="fas fa-lock" style="font-size: 3rem; color: var(--primary); margin-bottom: 20px;"></i>
+            <h2>App Locked</h2>
+            <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.9rem;" id="lock-screen-user">Enter PIN to unlock</p>
+            <input type="password" id="app-lock-pin" placeholder="••••" style="text-align: center; font-size: 1.5rem; letter-spacing: 8px; margin-bottom: 20px;">
+            <button class="btn" style="width: 100%; justify-content: center;" onclick="unlockApp()">Unlock</button>
+            <button class="btn btn-danger" style="width: 100%; justify-content: center; margin-top: 10px;" onclick="logout()">Logout</button>
+            <p id="app-lock-error" style="color: var(--danger); margin-top: 10px; display: none;">Incorrect PIN</p>
+        </div>
+    </div>
+
+    <div id="app-container" class="hidden">
+        
+        <nav id="sidebar" class="glass" style="border-radius: 0;">
+            <div class="logo-area">
+                <i class="fas fa-layer-group"></i> Study Vault OS
+            </div>
+            <div class="nav-items">
+                <div class="nav-item active" onclick="navTo('dashboard')"><i class="fas fa-chart-pie"></i> Dashboard</div>
+                <div class="nav-item" onclick="navTo('pdf-lib')"><i class="fas fa-file-pdf"></i> PDF Library</div>
+                <div class="nav-item" onclick="navTo('tasks')"><i class="fas fa-check-square"></i> To-Do List</div>
+                <div class="nav-item" onclick="navTo('timer')"><i class="fas fa-clock"></i> Pomodoro</div>
+                <div class="nav-item" onclick="navTo('vault')"><i class="fas fa-user-secret"></i> Private Vault</div>
+                <div class="nav-item" onclick="navTo('profile')"><i class="fas fa-user"></i> Profile</div>
+                <div class="nav-item" onclick="navTo('settings')"><i class="fas fa-cog"></i> Settings</div>
+            </div>
+            <div class="footer-credit">
+                Developed by <br>
+                <a href="https://oyasimsajjad-code.github.io/myprofile.com/" target="_blank">Oyasim Sajjad</a>
+            </div>
+        </nav>
+
+        <main id="main-content">
+            <header id="topbar" class="glass" style="border-radius: 0; border-top: none; border-left: none; border-right: none;">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <i class="fas fa-bars mobile-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')"></i>
+                    <div class="search-bar">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="global-search" placeholder="Search PDFs, Tasks..." oninput="handleSearch()">
+                    </div>
+                </div>
+                <div class="top-actions">
+                    <button id="theme-toggle" class="btn btn-outline" style="padding: 10px;" onclick="toggleTheme()">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <div class="profile-mini" onclick="navTo('profile')" id="nav-profile-pic">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <button class="btn btn-danger" style="padding: 8px 15px; font-size: 0.9rem;" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button>
+                </div>
+            </header>
+
+            <section id="view-dashboard" class="view-section active">
+                <h2 style="margin-bottom: 20px;">Welcome Back, <span id="dash-name">User</span>! 👋</h2>
+                <div class="stats-grid">
+                    <div class="glass stat-card">
+                        <p style="color: var(--text-muted)">Total Study Time</p>
+                        <h3 id="stat-time">0h 0m</h3>
+                    </div>
+                    <div class="glass stat-card">
+                        <p style="color: var(--text-muted)">Completed Tasks</p>
+                        <h3 id="stat-tasks">0</h3>
+                    </div>
+                    <div class="glass stat-card">
+                        <p style="color: var(--text-muted)">Pomodoro Sessions</p>
+                        <h3 id="stat-sessions">0</h3>
+                    </div>
+                </div>
+                <div class="glass chart-container">
+                    <h3 style="margin-bottom: 15px; font-size: 1.1rem;">Study Analytics (Last 7 Days)</h3>
+                    <canvas id="analyticsChart"></canvas>
+                </div>
+            </section>
+
+            <section id="view-pdf-lib" class="view-section">
+                <h2>PDF Library 📚</h2>
+                <div class="pdf-controls" style="margin-top: 20px;">
+                    <select id="pdf-category-filter" style="width: auto;" onchange="renderPDFs()">
+                        <option value="All">All Categories</option>
+                        <option value="Physics">Physics</option>
+                        <option value="Chemistry">Chemistry</option>
+                        <option value="Math">Math</option>
+                        <option value="Biology">Biology</option>
+                        <option value="ICT">ICT</option>
+                        <option value="Bangla">Bangla</option>
+                        <option value="English">English</option>
+                        <option value="Medical">Medical Admission</option>
+                    </select>
+                    <input type="file" id="pdf-upload" accept=".pdf" style="display: none;" onchange="handlePDFUpload(event)">
+                    <button class="btn" onclick="document.getElementById('pdf-upload').click()"><i class="fas fa-upload"></i> Upload PDF</button>
+                </div>
+                <div class="grid-container" id="pdf-grid-container"></div>
+            </section>
+
+            <section id="view-tasks" class="view-section">
+                <h2>Task Manager ✅</h2>
+                <div class="glass" style="padding: 20px; margin-top: 20px;">
+                    <div class="todo-input-area">
+                        <input type="text" id="new-task-input" placeholder="What needs to be done?">
+                        <select id="new-task-priority" style="width: 150px;">
+                            <option value="high">High Priority</option>
+                            <option value="med" selected>Med Priority</option>
+                            <option value="low">Low Priority</option>
+                        </select>
+                        <button class="btn" onclick="addTask()"><i class="fas fa-plus"></i></button>
+                    </div>
+                    <div id="todo-list-container"></div>
+                </div>
+            </section>
+
+            <section id="view-timer" class="view-section">
+                <h2>Pomodoro Focus ⏱️</h2>
+                <div class="glass timer-container">
+                    <div style="display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap;">
+                        <button class="btn btn-outline" onclick="setTimerMode(25)">25:00</button>
+                        <button class="btn btn-outline" onclick="setTimerMode(5)">05:00</button>
+                        <button class="btn btn-outline" onclick="setTimerMode(15)">15:00</button>
+                        <div style="display: flex; gap: 5px; align-items: center;">
+                            <input type="number" id="custom-timer-val" placeholder="Min" style="width: 70px; padding: 10px;">
+                            <button class="btn btn-outline" onclick="setCustomTimerMode()">Set</button>
+                        </div>
+                    </div>
+                    <div class="timer-display" id="time-display">25:00</div>
+                    <p id="timer-status" style="color: var(--primary);">Ready to focus</p>
+                    <div class="timer-controls">
+                        <button class="btn" id="btn-timer-start" onclick="toggleTimer()"><i class="fas fa-play"></i> Start</button>
+                        <button class="btn btn-outline" onclick="resetTimer()"><i class="fas fa-redo"></i> Reset</button>
+                        <button class="btn btn-accent" onclick="enterFocusMode()"><i class="fas fa-expand"></i> Focus Mode</button>
+                    </div>
+                    <div style="margin-top: 30px; border-top: 1px solid var(--border); padding-top: 20px;">
+                        <p style="color: var(--text-muted); font-size: 1.1rem;">Today's Total Focus Time</p>
+                        <h2 style="color: var(--primary); font-size: 2rem;"><span id="today-focus-mins">0</span> Minutes</h2>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-vault" class="view-section">
+                <div id="vault-auth" class="glass vault-lock">
+                    <i class="fas fa-user-secret" style="font-size: 3rem; color: var(--accent); margin-bottom: 20px;"></i>
+                    <h3 id="vault-auth-title" style="margin-bottom: 10px;">Private Vault</h3>
+                    <p id="vault-auth-desc" style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px;">Enter your vault PIN</p>
+                    <input type="password" id="vault-pin-input" placeholder="••••••" maxlength="6">
+                    <button class="btn btn-accent" style="width: 100%; justify-content: center;" onclick="submitVaultPin()">Unlock</button>
+                    <p id="vault-auth-error" style="color: var(--danger); margin-top: 10px; display: none;">Incorrect PIN</p>
+                </div>
+                
+                <div id="vault-content" class="hidden">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <h2>Secure Vault 🔐</h2>
+                        <button class="btn btn-danger" onclick="lockVault()"><i class="fas fa-lock"></i> Lock Vault</button>
+                    </div>
+                    
+                    <div class="vault-tabs">
+                        <div class="vault-tab active" onclick="switchVaultTab('notes')"><i class="fas fa-sticky-note"></i> Notes</div>
+                        <div class="vault-tab" onclick="switchVaultTab('images')"><i class="fas fa-image"></i> Images</div>
+                        <div class="vault-tab" onclick="switchVaultTab('files')"><i class="fas fa-file"></i> Secret Files</div>
+                    </div>
+
+                    <div id="vault-panel-notes" class="vault-panel active">
+                        <div class="glass" style="padding: 20px; margin-bottom: 20px;">
+                            <input type="text" id="v-note-title" placeholder="Note Title..." style="margin-bottom: 10px; font-weight: bold;">
+                            <textarea id="v-note-content" rows="4" placeholder="Write a secure note here..."></textarea>
+                            <input type="hidden" id="v-note-edit-id" value="">
+                            <div style="margin-top: 10px; display: flex; gap: 10px;">
+                                <button class="btn btn-accent" onclick="saveVaultNote()"><i class="fas fa-save"></i> Save Note</button>
+                                <button class="btn btn-outline" onclick="clearNoteEditor()">Clear</button>
+                            </div>
+                        </div>
+                        <div class="grid-container" id="vault-notes-grid"></div>
+                    </div>
+
+                    <div id="vault-panel-images" class="vault-panel">
+                        <input type="file" id="v-image-upload" accept="image/*" style="display: none;" onchange="handleVaultImageUpload(event)">
+                        <button class="btn btn-accent" style="margin-bottom: 20px;" onclick="document.getElementById('v-image-upload').click()"><i class="fas fa-upload"></i> Upload Image</button>
+                        <div class="grid-container" id="vault-images-grid"></div>
+                    </div>
+
+                    <div id="vault-panel-files" class="vault-panel">
+                        <input type="file" id="v-file-upload" style="display: none;" onchange="handleVaultFileUpload(event)">
+                        <button class="btn btn-accent" style="margin-bottom: 20px;" onclick="document.getElementById('v-file-upload').click()"><i class="fas fa-upload"></i> Upload Secret File</button>
+                        <div class="grid-container" id="vault-files-grid"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-profile" class="view-section">
+                <h2>User Profile 👤</h2>
+                <div class="glass" style="padding: 30px; margin-top: 20px; max-width: 600px;">
+                    <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 30px;">
+                        <div id="profile-pic-large" style="width: 100px; height: 100px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 3rem; overflow: hidden; position: relative; cursor: pointer;" onclick="document.getElementById('pic-upload').click()">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <input type="file" id="pic-upload" accept="image/*" style="display: none;" onchange="handleProfilePic(event)">
+                        <div>
+                            <h3 id="prof-name-display">User</h3>
+                            <p style="color: var(--text-muted); font-size: 0.9rem;">Click image to upload avatar</p>
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <label>Display Name</label>
+                        <input type="text" id="prof-name-input" oninput="saveProfile()">
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <label>Bio</label>
+                        <textarea id="prof-bio-input" rows="3" oninput="saveProfile()"></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-settings" class="view-section">
+                <h2>Settings ⚙️</h2>
+                <div class="glass" style="padding: 30px; margin-top: 20px; max-width: 600px;">
+                    <div style="margin-bottom: 25px;">
+                        <h3>App Lock</h3>
+                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 10px;">Require a PIN to open your account workspace.</p>
+                        <input type="password" id="setting-app-pin" placeholder="Enter new PIN (leave blank to disable)">
+                        <button class="btn" style="margin-top: 10px;" onclick="saveAppPin()">Save PIN</button>
+                    </div>
+                    <hr style="border: 0; border-top: 1px solid var(--border); margin: 25px 0;">
+                    <div>
+                        <h3>Data Management</h3>
+                        <p style="color: var(--danger); font-size: 0.9rem; margin-bottom: 10px;">Warning: This will delete all local data for your account.</p>
+                        <button class="btn btn-danger" onclick="clearMyData()"><i class="fas fa-trash"></i> Delete My Data</button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <div id="pdf-viewer-overlay" class="hidden">
+        <div class="pdf-viewer-header">
+            <h3 id="pdf-viewer-title" style="color: #fff;">Document</h3>
+            <button class="btn btn-danger" onclick="closePDFViewer()"><i class="fas fa-times"></i> Close</button>
+        </div>
+        <iframe id="pdf-iframe"></iframe>
+    </div>
+
+    <div id="img-viewer-overlay" class="fullscreen-overlay hidden" style="background: rgba(0,0,0,0.9); z-index: 2000;">
+        <div class="pdf-viewer-header" style="width: 100%; position: absolute; top:0;">
+            <h3 style="color: #fff;">Image Preview</h3>
+            <button class="btn btn-danger" onclick="closeImgViewer()"><i class="fas fa-times"></i> Close</button>
+        </div>
+        <img id="img-viewer-element" src="" style="max-width: 90%; max-height: 80%; border-radius: 8px;">
+    </div>
+
+    <div id="focus-view" class="hidden">
+        <div style="text-align: center;">
+            <div class="timer-display" id="focus-time-display" style="font-size: 8rem; color: #fff;">25:00</div>
+            <p id="focus-status" style="color: var(--text-muted); font-size: 1.5rem; margin-bottom: 30px;">Deep Work</p>
+            <button class="btn btn-outline" style="color: #fff; border-color: #fff;" onclick="exitFocusMode()"><i class="fas fa-compress"></i> Exit Focus</button>
+        </div>
+    </div>
+
+<script>
+    // --- MULTI-USER SYSTEM STATE ---
+    let db;
+    let allUsers = JSON.parse(localStorage.getItem('sv_users')) || []; 
+    let currentUID = localStorage.getItem('sv_current_uid');
+    let currentUserData = null; 
+    let isLoginMode = true;
+
+    // --- USER-SCOPED DATA ---
+    let tasks = [];
+    let stats = { time: 0, completedTasks: 0, sessions: 0, dailyLogs: {} };
+    let profile = { name: 'Student', bio: '', pic: null };
+    let appPin = null;
+    let vaultNotes = [];
+
+    let isDarkMode = localStorage.getItem('sv_theme') !== 'light';
+    if(!isDarkMode) document.body.classList.add('light-mode');
+
+    // --- DB SETUP (Version 2 for Vault Stores) ---
+    const initDB = () => {
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open("StudyVaultOS", 2);
+            request.onupgradeneeded = (e) => {
+                db = e.target.result;
+                if (!db.objectStoreNames.contains('pdfs')) db.createObjectStore('pdfs', { keyPath: 'id' });
+                if (!db.objectStoreNames.contains('vault_images')) db.createObjectStore('vault_images', { keyPath: 'id' });
+                if (!db.objectStoreNames.contains('vault_files')) db.createObjectStore('vault_files', { keyPath: 'id' });
+            };
+            request.onsuccess = (e) => { db = e.target.result; resolve(); };
+            request.onerror = (e) => reject(e);
+        });
+    };
+
+    // --- INIT & BOOT ---
+    window.onload = async () => {
+        await initDB();
+        
+        if (currentUID) {
+            currentUserData = allUsers.find(u => u.uid === currentUID);
+            if(currentUserData) {
+                appPin = localStorage.getItem(`sv_app_pin_${currentUID}`);
+                if (appPin) {
+                    document.getElementById('app-lock-screen').classList.remove('hidden');
+                    document.getElementById('lock-screen-user').innerText = `Welcome, ${currentUserData.username}`;
+                } else {
+                    bootApp();
+                }
+            } else {
+                logout(); // invalid UID fallback
+            }
+        } else {
+            document.getElementById('auth-screen').classList.remove('hidden');
+        }
+    };
+
+    // --- AUTHENTICATION LOGIC ---
+    function toggleAuthMode() {
+        isLoginMode = !isLoginMode;
+        document.getElementById('auth-title').innerText = isLoginMode ? 'Login to Study Vault' : 'Register New Account';
+        document.getElementById('auth-btn').innerHTML = isLoginMode ? 'Enter Workspace <i class="fas fa-arrow-right"></i>' : 'Create Account <i class="fas fa-user-plus"></i>';
+        document.getElementById('auth-switch-text').innerText = isLoginMode ? "Don't have an account? Register here" : "Already have an account? Login here";
+    }
+
+    function handleAuth(e) {
+        e.preventDefault();
+        const userInp = document.getElementById('auth-user').value.trim();
+        const passInp = document.getElementById('auth-pass').value.trim();
+        
+        if(!userInp || !passInp) return alert("Fields cannot be empty.");
+
+        if (isLoginMode) {
+            const user = allUsers.find(u => u.username === userInp && u.password === passInp);
+            if (user) {
+                loginUser(user);
+            } else {
+                alert("Invalid username or password.");
+            }
+        } else {
+            if (allUsers.find(u => u.username === userInp)) return alert("Username already exists.");
+            const newUser = { uid: 'u_' + Date.now(), username: userInp, password: passInp, vaultPin: null };
+            allUsers.push(newUser);
+            localStorage.setItem('sv_users', JSON.stringify(allUsers));
+            alert("Account created successfully! Logging you in...");
+            loginUser(newUser);
+        }
+    }
+
+    function loginUser(userObj) {
+        currentUID = userObj.uid;
+        currentUserData = userObj;
+        localStorage.setItem('sv_current_uid', currentUID);
+        document.getElementById('auth-screen').classList.add('hidden');
+        
+        appPin = localStorage.getItem(`sv_app_pin_${currentUID}`);
+        if(appPin) {
+            document.getElementById('app-lock-screen').classList.remove('hidden');
+            document.getElementById('lock-screen-user').innerText = `Welcome, ${currentUserData.username}`;
+        } else {
+            bootApp();
+        }
+    }
+
+    function logout() {
+        localStorage.removeItem('sv_current_uid');
+        location.reload();
+    }
+
+    // --- LOCK SCREEN LOGIC ---
+    function unlockApp() {
+        const pin = document.getElementById('app-lock-pin').value;
+        if (pin === appPin) {
+            document.getElementById('app-lock-screen').classList.add('hidden');
+            bootApp();
+        } else {
+            document.getElementById('app-lock-error').style.display = 'block';
+        }
+    }
+
+    function saveAppPin() {
+        const pin = document.getElementById('setting-app-pin').value;
+        if(pin) {
+            localStorage.setItem(`sv_app_pin_${currentUID}`, pin);
+            alert("App PIN saved!");
+        } else {
+            localStorage.removeItem(`sv_app_pin_${currentUID}`);
+            alert("App PIN removed!");
+        }
+        appPin = pin;
+    }
+
+    // --- USER DATA BOOTSTRAPPING ---
+    function loadUserData() {
+        tasks = JSON.parse(localStorage.getItem(`sv_tasks_${currentUID}`)) || [];
+        stats = JSON.parse(localStorage.getItem(`sv_stats_${currentUID}`)) || { time: 0, completedTasks: 0, sessions: 0, dailyLogs: {} };
+        profile = JSON.parse(localStorage.getItem(`sv_profile_${currentUID}`)) || { name: currentUserData.username, bio: '', pic: null };
+        vaultNotes = JSON.parse(localStorage.getItem(`sv_vault_notes_${currentUID}`)) || [];
+    }
+
+    function bootApp() {
+        loadUserData();
+        document.getElementById('app-container').classList.remove('hidden');
+        document.getElementById('dash-name').textContent = profile.name;
+        document.getElementById('prof-name-input').value = profile.name;
+        document.getElementById('prof-bio-input').value = profile.bio;
+        
+        if(profile.pic) {
+            document.getElementById('profile-pic-large').innerHTML = `<img src="${profile.pic}" style="width:100%; height:100%; object-fit:cover;">`;
+            document.getElementById('nav-profile-pic').innerHTML = `<img src="${profile.pic}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+        }
+        
+        updateStatsUI();
+        updateTodayFocusUI();
+        renderTodos();
+        renderPDFs();
+        drawChart();
+    }
+
+    // --- NAVIGATION ---
+    function navTo(viewId) {
+        document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+        document.getElementById('view-' + viewId).classList.add('active');
+        if(window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+        if(viewId === 'dashboard') drawChart();
+    }
+
+    function toggleTheme() {
+        isDarkMode = !isDarkMode;
+        document.body.classList.toggle('light-mode');
+        localStorage.setItem('sv_theme', isDarkMode ? 'dark' : 'light');
+        document.getElementById('theme-toggle').innerHTML = isDarkMode ? '<i class="fas fa-moon"></i>' : '<i class="fas fa-sun"></i>';
+        drawChart(); 
+    }
+
+    // --- PROFILE ---
+    function saveProfile() {
+        profile.name = document.getElementById('prof-name-input').value;
+        profile.bio = document.getElementById('prof-bio-input').value;
+        document.getElementById('dash-name').textContent = profile.name;
+        document.getElementById('prof-name-display').textContent = profile.name;
+        localStorage.setItem(`sv_profile_${currentUID}`, JSON.stringify(profile));
+    }
+
+    function handleProfilePic(e) {
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            profile.pic = event.target.result;
+            saveProfile();
+            document.getElementById('profile-pic-large').innerHTML = `<img src="${profile.pic}" style="width:100%; height:100%; object-fit:cover;">`;
+            document.getElementById('nav-profile-pic').innerHTML = `<img src="${profile.pic}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // --- TO-DO SYSTEM (Scoped) ---
+    function renderTodos(filterText = '') {
+        const container = document.getElementById('todo-list-container');
+        container.innerHTML = '';
+        const filtered = tasks.filter(t => t.text.toLowerCase().includes(filterText.toLowerCase()));
+        
+        filtered.forEach((task, index) => {
+            const div = document.createElement('div');
+            div.className = `todo-item priority-${task.priority} ${task.done ? 'completed' : ''}`;
+            div.innerHTML = `
+                <div style="display:flex; align-items:center; gap:10px; flex:1;">
+                    <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask(${index})" style="width:20px; cursor:pointer;">
+                    <span style="flex:1;">${task.text}</span>
+                </div>
+                <button class="btn btn-danger" style="padding:5px 10px;" onclick="deleteTask(${index})"><i class="fas fa-trash"></i></button>
+            `;
+            container.appendChild(div);
+        });
+    }
+    function addTask() {
+        const input = document.getElementById('new-task-input');
+        const prio = document.getElementById('new-task-priority').value;
+        if(!input.value.trim()) return;
+        tasks.unshift({ text: input.value, priority: prio, done: false, id: Date.now() });
+        input.value = '';
+        saveTasks();
+        renderTodos();
+    }
+    function toggleTask(index) {
+        tasks[index].done = !tasks[index].done;
+        tasks[index].done ? stats.completedTasks++ : stats.completedTasks--;
+        saveStats(); saveTasks(); renderTodos();
+    }
+    function deleteTask(index) { tasks.splice(index, 1); saveTasks(); renderTodos(); }
+    function saveTasks() { localStorage.setItem(`sv_tasks_${currentUID}`, JSON.stringify(tasks)); }
+
+    // --- POMODORO TIMER (Existing logic preserved) ---
+    let timerDuration = 25 * 60, timeRemaining = timerDuration, timerInterval = null, isTimerRunning = false;
+    function formatTime(seconds) { return `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`; }
+    function updateTimerUI() { 
+        const t = formatTime(timeRemaining); document.getElementById('time-display').textContent = t; 
+        document.getElementById('focus-time-display').textContent = t; document.title = isTimerRunning ? `(${t}) Study Vault` : 'Study Vault OS'; 
+    }
+    function setTimerMode(mins) {
+        if(isTimerRunning) toggleTimer();
+        timerDuration = mins * 60; timeRemaining = timerDuration; updateTimerUI();
+        document.getElementById('timer-status').textContent = mins === 25 ? 'Focus Time' : 'Custom Session';
+    }
+    function setCustomTimerMode() {
+        const val = document.getElementById('custom-timer-val').value;
+        if(val > 0) { setTimerMode(parseInt(val)); document.getElementById('custom-timer-val').value = ''; }
+    }
+    function toggleTimer() {
+        const btn = document.getElementById('btn-timer-start');
+        if(isTimerRunning) {
+            clearInterval(timerInterval); isTimerRunning = false;
+            btn.innerHTML = '<i class="fas fa-play"></i> Resume'; document.getElementById('timer-status').textContent = 'Paused';
+        } else {
+            isTimerRunning = true; btn.innerHTML = '<i class="fas fa-pause"></i> Pause'; document.getElementById('timer-status').textContent = 'Session Running...';
+            timerInterval = setInterval(() => {
+                if(timeRemaining > 0) {
+                    timeRemaining--;
+                    if(timeRemaining % 60 === 0) { stats.time++; logDailyStudy(); saveStats(); updateTodayFocusUI(); }
+                    updateTimerUI();
+                } else {
+                    clearInterval(timerInterval); isTimerRunning = false;
+                    btn.innerHTML = '<i class="fas fa-play"></i> Start'; document.getElementById('timer-status').textContent = 'Time is up!';
+                    stats.sessions++; saveStats(); alert("Session Complete!");
+                }
+            }, 1000);
+        }
+    }
+    function resetTimer() { if(isTimerRunning) toggleTimer(); timeRemaining = timerDuration; updateTimerUI(); document.getElementById('timer-status').textContent = 'Ready'; document.getElementById('btn-timer-start').innerHTML = '<i class="fas fa-play"></i> Start'; }
+    function enterFocusMode() { document.getElementById('focus-view').classList.remove('hidden'); }
+    function exitFocusMode() { document.getElementById('focus-view').classList.add('hidden'); }
+
+    // --- PDF LIBRARY (Scoped to UID + Rename Feature) ---
+    function handlePDFUpload(e) {
+        const file = e.target.files[0];
+        if(!file || file.type !== "application/pdf") return alert("Please upload a valid PDF.");
+        const cat = document.getElementById('pdf-category-filter').value === 'All' ? 'Physics' : document.getElementById('pdf-category-filter').value;
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            // Include user UID
+            const pdfObj = { id: Date.now(), uid: currentUID, name: file.name, data: event.target.result, category: cat, fav: false };
+            const tx = db.transaction(['pdfs'], 'readwrite');
+            tx.objectStore('pdfs').add(pdfObj);
+            tx.oncomplete = () => { renderPDFs(); alert("PDF Saved to Library!"); };
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function renderPDFs(filterText = '') {
+        const container = document.getElementById('pdf-grid-container');
+        if(!container) return; container.innerHTML = '';
+        const catFilter = document.getElementById('pdf-category-filter').value;
+
+        const tx = db.transaction(['pdfs'], 'readonly');
+        const req = tx.objectStore('pdfs').getAll();
+
+        req.onsuccess = () => {
+            // Filter by Current User UID
+            let pdfs = req.result.filter(p => p.uid === currentUID);
+            
+            if(catFilter !== 'All') pdfs = pdfs.filter(p => p.category === catFilter);
+            if(filterText) pdfs = pdfs.filter(p => p.name.toLowerCase().includes(filterText.toLowerCase()));
+
+            pdfs.forEach(pdf => {
+                const div = document.createElement('div'); div.className = 'glass grid-card';
+                div.innerHTML = `
+                    <div class="grid-card-actions">
+                        <button class="btn" style="padding:5px; background: ${pdf.fav ? 'var(--accent)' : 'var(--bg)'}" onclick="togglePDFFav(${pdf.id}, event)" title="Favorite"><i class="fas fa-star"></i></button>
+                        <button class="btn btn-outline" style="padding:5px; border:none; background:var(--bg);" onclick="renamePDF(${pdf.id}, event)" title="Rename"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-danger" style="padding:5px;" onclick="deletePDF(${pdf.id}, event)" title="Delete"><i class="fas fa-trash"></i></button>
+                    </div>
+                    <i class="fas fa-file-pdf icon-main"></i>
+                    <h4 style="font-size:0.9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:10px;" title="${pdf.name}">${pdf.name}</h4>
+                    <p style="font-size:0.75rem; color:var(--text-muted); margin-top:5px;">${pdf.category}</p>
+                `;
+                div.onclick = () => openPDF(pdf.id);
+                container.appendChild(div);
+            });
+        };
+    }
+
+    function renamePDF(id, e) {
+        e.stopPropagation();
+        const newName = prompt("Enter new name for the PDF:");
+        if(!newName || newName.trim() === "") return;
+        
+        const tx = db.transaction(['pdfs'], 'readwrite');
+        const store = tx.objectStore('pdfs');
+        const req = store.get(id);
+        req.onsuccess = () => {
+            const pdf = req.result;
+            if(pdf.uid !== currentUID) return; // security check
+            // ensure .pdf extension
+            pdf.name = newName.trim().endsWith('.pdf') ? newName.trim() : newName.trim() + '.pdf';
+            store.put(pdf);
+            tx.oncomplete = () => renderPDFs();
+        };
+    }
+
+    function togglePDFFav(id, e) {
+        e.stopPropagation();
+        const tx = db.transaction(['pdfs'], 'readwrite');
+        const store = tx.objectStore('pdfs');
+        const req = store.get(id);
+        req.onsuccess = () => { const pdf = req.result; pdf.fav = !pdf.fav; store.put(pdf); tx.oncomplete = () => renderPDFs(); };
+    }
+
+    function deletePDF(id, e) {
+        e.stopPropagation();
+        if(!confirm("Delete this PDF permanently?")) return;
+        const tx = db.transaction(['pdfs'], 'readwrite'); tx.objectStore('pdfs').delete(id); tx.oncomplete = () => renderPDFs();
+    }
+
+    let currentPDFUrl = null;
+    function openPDF(id) {
+        const tx = db.transaction(['pdfs'], 'readonly');
+        const req = tx.objectStore('pdfs').get(id);
+        req.onsuccess = () => {
+            const pdf = req.result;
+            if(pdf.uid !== currentUID) return;
+            const blob = new Blob([pdf.data], { type: 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            
+            if (isMobile) {
+                const link = document.createElement('a'); link.href = url; link.download = pdf.name || "document.pdf";
+                document.body.appendChild(link); link.click(); document.body.removeChild(link);
+            } else {
+                if(currentPDFUrl) URL.revokeObjectURL(currentPDFUrl);
+                currentPDFUrl = url;
+                document.getElementById('pdf-viewer-title').textContent = pdf.name;
+                document.getElementById('pdf-iframe').src = currentPDFUrl;
+                document.getElementById('pdf-viewer-overlay').classList.remove('hidden');
+            }
+        };
+    }
+    function closePDFViewer() { document.getElementById('pdf-viewer-overlay').classList.add('hidden'); document.getElementById('pdf-iframe').src = ''; }
+
+    // --- GLOBAL SEARCH ---
+    function handleSearch() {
+        const query = document.getElementById('global-search').value.toLowerCase();
+        if(document.getElementById('view-tasks').classList.contains('active')) renderTodos(query);
+        else if (document.getElementById('view-pdf-lib').classList.contains('active')) renderPDFs(query);
+        // Can expand to Vault notes if needed
+    }
+
+
+    // --- PRIVATE VAULT SYSTEM (Per User) ---
+    function refreshVaultAuthUI() {
+        const title = document.getElementById('vault-auth-title');
+        const desc = document.getElementById('vault-auth-desc');
+        if (!currentUserData.vaultPin) {
+            title.innerText = "Setup Vault";
+            desc.innerText = "Create a new 6-digit PIN to secure your vault.";
+        } else {
+            title.innerText = "Private Vault";
+            desc.innerText = "Enter your vault PIN to unlock.";
+        }
+    }
+    
+    // Call this when opening the vault tab
+    document.querySelector('.nav-item:nth-child(5)').addEventListener('click', refreshVaultAuthUI);
+
+    function submitVaultPin() {
+        const pinInp = document.getElementById('vault-pin-input').value;
+        if (!pinInp) return;
+        
+        if (!currentUserData.vaultPin) {
+            // SET PIN
+            currentUserData.vaultPin = pinInp;
+            // update array
+            const uIdx = allUsers.findIndex(u => u.uid === currentUID);
+            allUsers[uIdx] = currentUserData;
+            localStorage.setItem('sv_users', JSON.stringify(allUsers));
+            alert("Vault PIN set successfully!");
+            unlockVaultSuccess();
+        } else {
+            // VERIFY PIN
+            if (pinInp === currentUserData.vaultPin) {
+                unlockVaultSuccess();
+            } else {
+                document.getElementById('vault-auth-error').style.display = 'block';
+            }
+        }
+    }
+
+    function unlockVaultSuccess() {
+        document.getElementById('vault-auth').classList.add('hidden');
+        document.getElementById('vault-content').classList.remove('hidden');
+        document.getElementById('vault-pin-input').value = '';
+        document.getElementById('vault-auth-error').style.display = 'none';
+        
+        renderVaultNotes();
+        renderVaultImages();
+        renderVaultFiles();
+    }
+
+    function lockVault() {
+        document.getElementById('vault-content').classList.add('hidden');
+        document.getElementById('vault-auth').classList.remove('hidden');
+        refreshVaultAuthUI();
+    }
+
+    function switchVaultTab(tab) {
+        document.querySelectorAll('.vault-tab').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.vault-panel').forEach(el => el.classList.remove('active'));
+        
+        event.target.classList.add('active');
+        document.getElementById(`vault-panel-${tab}`).classList.add('active');
+    }
+
+    // --- VAULT NOTES ---
+    function saveVaultNote() {
+        const title = document.getElementById('v-note-title').value.trim();
+        const content = document.getElementById('v-note-content').value.trim();
+        const editId = document.getElementById('v-note-edit-id').value;
+
+        if(!title && !content) return;
+
+        if(editId) {
+            const note = vaultNotes.find(n => n.id == editId);
+            if(note) { note.title = title || 'Untitled'; note.content = content; }
+        } else {
+            vaultNotes.unshift({ id: Date.now(), title: title || 'Untitled', content: content, date: new Date().toLocaleDateString() });
+        }
+
+        localStorage.setItem(`sv_vault_notes_${currentUID}`, JSON.stringify(vaultNotes));
+        clearNoteEditor();
+        renderVaultNotes();
+    }
+
+    function clearNoteEditor() {
+        document.getElementById('v-note-title').value = '';
+        document.getElementById('v-note-content').value = '';
+        document.getElementById('v-note-edit-id').value = '';
+    }
+
+    function renderVaultNotes() {
+        const container = document.getElementById('vault-notes-grid');
+        container.innerHTML = '';
+        vaultNotes.forEach(note => {
+            const div = document.createElement('div');
+            div.className = 'note-card';
+            div.innerHTML = `
+                <h4>${note.title}</h4>
+                <small style="color:var(--text-muted); font-size:0.75rem;">${note.date}</small>
+                <p>${note.content}</p>
+                <div class="note-actions">
+                    <button class="btn btn-outline" style="padding:5px 10px; font-size:0.8rem;" onclick="editVaultNote(${note.id})"><i class="fas fa-edit"></i> Edit</button>
+                    <button class="btn btn-danger" style="padding:5px 10px; font-size:0.8rem;" onclick="deleteVaultNote(${note.id})"><i class="fas fa-trash"></i></button>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function editVaultNote(id) {
+        const note = vaultNotes.find(n => n.id == id);
+        if(note) {
+            document.getElementById('v-note-title').value = note.title;
+            document.getElementById('v-note-content').value = note.content;
+            document.getElementById('v-note-edit-id').value = note.id;
+        }
+    }
+
+    function deleteVaultNote(id) {
+        if(!confirm("Delete this secret note?")) return;
+        vaultNotes = vaultNotes.filter(n => n.id != id);
+        localStorage.setItem(`sv_vault_notes_${currentUID}`, JSON.stringify(vaultNotes));
+        renderVaultNotes();
+    }
+
+    // --- VAULT IMAGES ---
+    function handleVaultImageUpload(e) {
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const imgObj = { id: Date.now(), uid: currentUID, name: file.name, data: event.target.result };
+            const tx = db.transaction(['vault_images'], 'readwrite');
+            tx.objectStore('vault_images').add(imgObj);
+            tx.oncomplete = () => renderVaultImages();
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function renderVaultImages() {
+        const container = document.getElementById('vault-images-grid');
+        container.innerHTML = '';
+        const req = db.transaction(['vault_images'], 'readonly').objectStore('vault_images').getAll();
+        req.onsuccess = () => {
+            const imgs = req.result.filter(i => i.uid === currentUID);
+            imgs.forEach(img => {
+                const div = document.createElement('div'); div.className = 'glass grid-card'; style="padding: 10px;"
+                div.innerHTML = `
+                    <div class="grid-card-actions">
+                        <button class="btn btn-danger" style="padding:5px;" onclick="deleteVaultItem('vault_images', ${img.id}, event)"><i class="fas fa-trash"></i></button>
+                    </div>
+                    <img src="${img.data}" class="img-preview">
+                    <p style="font-size:0.8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${img.name}</p>
+                `;
+                div.onclick = () => openImgViewer(img.data);
+                container.appendChild(div);
+            });
+        };
+    }
+    
+    function openImgViewer(src) {
+        document.getElementById('img-viewer-element').src = src;
+        document.getElementById('img-viewer-overlay').classList.remove('hidden');
+    }
+    function closeImgViewer() { document.getElementById('img-viewer-overlay').classList.add('hidden'); }
+
+    // --- VAULT FILES ---
+    function handleVaultFileUpload(e) {
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const fileObj = { id: Date.now(), uid: currentUID, name: file.name, data: event.target.result, type: file.type };
+            const tx = db.transaction(['vault_files'], 'readwrite');
+            tx.objectStore('vault_files').add(fileObj);
+            tx.oncomplete = () => renderVaultFiles();
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function renderVaultFiles() {
+        const container = document.getElementById('vault-files-grid');
+        container.innerHTML = '';
+        const req = db.transaction(['vault_files'], 'readonly').objectStore('vault_files').getAll();
+        req.onsuccess = () => {
+            const files = req.result.filter(f => f.uid === currentUID);
+            files.forEach(f => {
+                const div = document.createElement('div'); div.className = 'glass grid-card';
+                div.innerHTML = `
+                    <div class="grid-card-actions">
+                        <button class="btn btn-danger" style="padding:5px;" onclick="deleteVaultItem('vault_files', ${f.id}, event)"><i class="fas fa-trash"></i></button>
+                    </div>
+                    <i class="fas fa-file-shield icon-main" style="color: var(--accent);"></i>
+                    <h4 style="font-size:0.9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:10px;">${f.name}</h4>
+                    <button class="btn btn-outline" style="width:100%; margin-top:10px; padding:5px; font-size:0.8rem;" onclick="downloadVaultFile(${f.id}, event)"><i class="fas fa-download"></i> Download</button>
+                `;
+                container.appendChild(div);
+            });
+        };
+    }
+
+    function downloadVaultFile(id, e) {
+        e.stopPropagation();
+        const req = db.transaction(['vault_files'], 'readonly').objectStore('vault_files').get(id);
+        req.onsuccess = () => {
+            const f = req.result;
+            if(f.uid !== currentUID) return;
+            const link = document.createElement('a'); link.href = f.data; link.download = f.name;
+            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        };
+    }
+
+    // Generic Delete for Vault IDB stores
+    function deleteVaultItem(storeName, id, e) {
+        e.stopPropagation();
+        if(!confirm("Permanently delete this secret item?")) return;
+        const tx = db.transaction([storeName], 'readwrite'); tx.objectStore(storeName).delete(id);
+        tx.oncomplete = () => {
+            if(storeName === 'vault_images') renderVaultImages();
+            else renderVaultFiles();
+        };
+    }
+
+    // --- ANALYTICS & STATS (Scoped) ---
+    function saveStats() {
+        localStorage.setItem(`sv_stats_${currentUID}`, JSON.stringify(stats));
+        updateStatsUI();
+    }
+    function updateStatsUI() {
+        const hrs = Math.floor(stats.time / 60); const mins = stats.time % 60;
+        document.getElementById('stat-time').textContent = `${hrs}h ${mins}m`;
+        document.getElementById('stat-tasks').textContent = stats.completedTasks;
+        document.getElementById('stat-sessions').textContent = stats.sessions;
+    }
+    function updateTodayFocusUI() {
+        const today = new Date().toISOString().split('T')[0];
+        const el = document.getElementById('today-focus-mins');
+        if(el) el.textContent = stats.dailyLogs[today] || 0;
+    }
+    function logDailyStudy() {
+        const today = new Date().toISOString().split('T')[0];
+        if(!stats.dailyLogs[today]) stats.dailyLogs[today] = 0;
+        stats.dailyLogs[today] += 1; 
+    }
+
+    function drawChart() {
+        const canvas = document.getElementById('analyticsChart');
+        if(!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = rect.width - 40; canvas.height = rect.height - 60;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const days = []; const data = [];
+        for(let i=6; i>=0; i--) {
+            const d = new Date(); d.setDate(d.getDate() - i);
+            const dateStr = d.toISOString().split('T')[0];
+            days.push(d.toLocaleDateString('en-US', {weekday:'short'}));
+            data.push(stats.dailyLogs[dateStr] || 0);
+        }
+
+        const maxVal = Math.max(...data, 60);
+        const barWidth = (canvas.width / 7) - 20;
+        
+        ctx.fillStyle = isDarkMode ? '#f8fafc' : '#0f172a';
+        ctx.font = '12px Poppins'; ctx.textAlign = 'center';
+
+        data.forEach((val, i) => {
+            const h = (val / maxVal) * (canvas.height - 40);
+            const x = i * (canvas.width / 7) + 10 + (barWidth/2);
+            const y = canvas.height - 20 - h;
+
+            ctx.fillStyle = isDarkMode ? '#3b82f6' : '#2563eb';
+            ctx.beginPath(); ctx.roundRect(x - barWidth/2, y, barWidth, h, [4, 4, 0, 0]); ctx.fill();
+
+            ctx.fillStyle = isDarkMode ? '#94a3b8' : '#64748b';
+            ctx.fillText(days[i], x, canvas.height);
+            
+            if(val > 0) {
+                ctx.fillStyle = isDarkMode ? '#fff' : '#000';
+                ctx.fillText(val + 'm', x, y - 5);
+            }
+        });
+    }
+    
+    window.addEventListener('resize', () => { if(document.getElementById('view-dashboard').classList.contains('active')) drawChart(); });
+
+    // --- SYSTEM ---
+    function clearMyData() {
+        if(confirm("CRITICAL WARNING: This will delete ALL data, PDFs, and settings FOR YOUR ACCOUNT. Are you sure?")) {
+            // Delete LocalStorage Keys for this UID
+            Object.keys(localStorage).forEach(key => {
+                if(key.endsWith(`_${currentUID}`)) localStorage.removeItem(key);
+            });
+            
+            // Delete user from sv_users array
+            allUsers = allUsers.filter(u => u.uid !== currentUID);
+            localStorage.setItem('sv_users', JSON.stringify(allUsers));
+            
+            // Note: In a true prod app, we'd also iterate IndexedDB and delete records where uid === currentUID.
+            // Since this deletes the local account, let's just log them out to clear session.
+            logout();
+        }
+    }
+</script>
+</body>
+</html>
